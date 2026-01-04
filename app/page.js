@@ -8,10 +8,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import { Sparkles, Store, Settings, LogOut, User } from 'lucide-react';
+import { Sparkles, Store, Settings, LogOut, User, Users, Calendar, Scissors } from 'lucide-react';
 import SalonSetupWizard from '@/components/SalonSetupWizard';
 import ServiceManager from '@/components/ServiceManager';
 import Dashboard from '@/components/Dashboard';
+import TeamManager from '@/components/TeamManager';
+import ScheduleManager from '@/components/ScheduleManager';
+import EmployeePanel from '@/components/EmployeePanel';
 
 export default function Home() {
   const [user, setUser] = useState(null);
@@ -39,13 +42,31 @@ export default function Home() {
           .single();
         setProfile(profileData);
 
-        // Fetch salon
-        const { data: salonData } = await supabase
-          .from('salons')
-          .select('*')
-          .eq('owner_id', user.id)
-          .single();
-        setSalon(salonData);
+        // Fetch salon (for vendors) or assigned salon (for employees)
+        if (profileData?.role === 'vendor' || profileData?.role === 'admin') {
+          const { data: salonData } = await supabase
+            .from('salons')
+            .select('*')
+            .eq('owner_id', user.id)
+            .single();
+          setSalon(salonData);
+        } else if (profileData?.role === 'employee') {
+          // For employees, find their assigned salon through staff_members
+          const { data: staffData } = await supabase
+            .from('staff_members')
+            .select('salon_id')
+            .eq('email', user.email)
+            .single();
+          
+          if (staffData) {
+            const { data: salonData } = await supabase
+              .from('salons')
+              .select('*')
+              .eq('id', staffData.salon_id)
+              .single();
+            setSalon(salonData);
+          }
+        }
       }
     } catch (error) {
       console.error('Error checking user:', error);
@@ -83,8 +104,13 @@ export default function Home() {
     return <AuthPage onAuthSuccess={checkUser} />;
   }
 
-  // If user has no salon, show setup wizard
-  if (!salon) {
+  // If user is an employee, show employee panel
+  if (profile?.role === 'employee') {
+    return <EmployeePanel user={user} profile={profile} onSignOut={handleSignOut} />;
+  }
+
+  // If vendor has no salon, show setup wizard
+  if (!salon && (profile?.role === 'vendor' || !profile?.role)) {
     return <SalonSetupWizard userId={user.id} onComplete={handleSalonCreated} />;
   }
 
@@ -106,7 +132,7 @@ export default function Home() {
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 px-3 py-2 bg-[#F5E6E8] rounded-full">
                 <User className="h-4 w-4 text-[#B76E79]" />
-                <span className="text-sm text-[#2D2D2D]">{profile?.full_name || user.email}</span>
+                <span className="text-sm text-[#2D2D2D] hidden sm:inline">{profile?.full_name || user.email}</span>
               </div>
               <Button 
                 variant="outline" 
@@ -114,8 +140,8 @@ export default function Home() {
                 onClick={handleSignOut}
                 className="border-[#B76E79] text-[#B76E79] hover:bg-[#F5E6E8]"
               >
-                <LogOut className="h-4 w-4 mr-2" />
-                Sign Out
+                <LogOut className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Sign Out</span>
               </Button>
             </div>
           </div>
@@ -125,13 +151,20 @@ export default function Home() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-          <TabsList className="bg-white border border-[#F5E6E8] p-1">
+          <TabsList className="bg-white border border-[#F5E6E8] p-1 flex flex-wrap gap-1">
             <TabsTrigger 
               value="dashboard" 
               className="data-[state=active]:bg-[#B76E79] data-[state=active]:text-white"
             >
               <Store className="h-4 w-4 mr-2" />
               Dashboard
+            </TabsTrigger>
+            <TabsTrigger 
+              value="salon" 
+              className="data-[state=active]:bg-[#B76E79] data-[state=active]:text-white"
+            >
+              <Scissors className="h-4 w-4 mr-2" />
+              Salon Profile
             </TabsTrigger>
             <TabsTrigger 
               value="services" 
@@ -141,11 +174,18 @@ export default function Home() {
               Services
             </TabsTrigger>
             <TabsTrigger 
-              value="settings" 
+              value="team" 
               className="data-[state=active]:bg-[#B76E79] data-[state=active]:text-white"
             >
-              <Settings className="h-4 w-4 mr-2" />
-              Settings
+              <Users className="h-4 w-4 mr-2" />
+              Team
+            </TabsTrigger>
+            <TabsTrigger 
+              value="schedule" 
+              className="data-[state=active]:bg-[#B76E79] data-[state=active]:text-white"
+            >
+              <Calendar className="h-4 w-4 mr-2" />
+              Schedule
             </TabsTrigger>
           </TabsList>
 
@@ -153,11 +193,7 @@ export default function Home() {
             <Dashboard salon={salon} />
           </TabsContent>
 
-          <TabsContent value="services">
-            <ServiceManager salonId={salon.id} />
-          </TabsContent>
-
-          <TabsContent value="settings">
+          <TabsContent value="salon">
             <SalonSetupWizard 
               userId={user.id} 
               existingSalon={salon} 
@@ -166,6 +202,18 @@ export default function Home() {
                 toast.success('Salon updated successfully!');
               }} 
             />
+          </TabsContent>
+
+          <TabsContent value="services">
+            <ServiceManager salonId={salon?.id} />
+          </TabsContent>
+
+          <TabsContent value="team">
+            <TeamManager salonId={salon?.id} ownerId={user.id} />
+          </TabsContent>
+
+          <TabsContent value="schedule">
+            <ScheduleManager salonId={salon?.id} />
           </TabsContent>
         </Tabs>
       </main>
