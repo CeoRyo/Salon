@@ -7,14 +7,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { toast } from 'sonner';
-import { Sparkles, Store, Settings, LogOut, User, Users, Calendar, Scissors } from 'lucide-react';
+import { Sparkles, Store, Settings, LogOut, User, Users, Calendar, Scissors, ShoppingBag } from 'lucide-react';
 import SalonSetupWizard from '@/components/SalonSetupWizard';
 import ServiceManager from '@/components/ServiceManager';
 import Dashboard from '@/components/Dashboard';
 import TeamManager from '@/components/TeamManager';
 import ScheduleManager from '@/components/ScheduleManager';
 import EmployeePanel from '@/components/EmployeePanel';
+import CustomerHomePage from '@/components/CustomerHomePage';
+import SalonProfilePage from '@/components/SalonProfilePage';
+import CustomerBookings from '@/components/CustomerBookings';
 
 export default function Home() {
   const [user, setUser] = useState(null);
@@ -22,6 +26,8 @@ export default function Home() {
   const [salon, setSalon] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [customerView, setCustomerView] = useState('home'); // 'home', 'salon', 'bookings'
+  const [selectedSalon, setSelectedSalon] = useState(null);
   const supabase = createClient();
 
   useEffect(() => {
@@ -80,6 +86,8 @@ export default function Home() {
     setUser(null);
     setProfile(null);
     setSalon(null);
+    setCustomerView('home');
+    setSelectedSalon(null);
     toast.success('Signed out successfully');
   };
 
@@ -87,6 +95,18 @@ export default function Home() {
     setSalon(newSalon);
     setActiveTab('services');
     toast.success('Salon created successfully!');
+  };
+
+  const handleSelectSalon = (salonOrView) => {
+    if (salonOrView === 'bookings') {
+      setCustomerView('bookings');
+    } else if (salonOrView === 'home') {
+      setCustomerView('home');
+      setSelectedSalon(null);
+    } else {
+      setSelectedSalon(salonOrView);
+      setCustomerView('salon');
+    }
   };
 
   if (loading) {
@@ -104,16 +124,48 @@ export default function Home() {
     return <AuthPage onAuthSuccess={checkUser} />;
   }
 
-  // If user is an employee, show employee panel
+  // Customer View
+  if (profile?.role === 'customer') {
+    if (customerView === 'bookings') {
+      return (
+        <CustomerBookings
+          userId={user.id}
+          onBack={() => handleSelectSalon('home')}
+        />
+      );
+    }
+    
+    if (customerView === 'salon' && selectedSalon) {
+      return (
+        <SalonProfilePage
+          salon={selectedSalon}
+          userId={user.id}
+          onBack={() => handleSelectSalon('home')}
+        />
+      );
+    }
+
+    return (
+      <CustomerHomePage
+        user={user}
+        profile={profile}
+        onSignOut={handleSignOut}
+        onSelectSalon={handleSelectSalon}
+      />
+    );
+  }
+
+  // Employee View
   if (profile?.role === 'employee') {
     return <EmployeePanel user={user} profile={profile} onSignOut={handleSignOut} />;
   }
 
-  // If vendor has no salon, show setup wizard
+  // Vendor View - If vendor has no salon, show setup wizard
   if (!salon && (profile?.role === 'vendor' || !profile?.role)) {
     return <SalonSetupWizard userId={user.id} onComplete={handleSalonCreated} />;
   }
 
+  // Vendor Dashboard
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#F5E6E8] to-white">
       {/* Header */}
@@ -227,6 +279,7 @@ function AuthPage({ onAuthSuccess }) {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
+  const [role, setRole] = useState('customer');
   const [loading, setLoading] = useState(false);
   const supabase = createClient();
 
@@ -251,14 +304,14 @@ function AuthPage({ onAuthSuccess }) {
         if (error) throw error;
 
         if (data.user) {
-          // Create profile with vendor role
+          // Create profile with selected role
           const { error: profileError } = await supabase
             .from('profiles')
             .insert({
               id: data.user.id,
               full_name: fullName,
               phone: phone,
-              role: 'vendor',
+              role: role,
             });
 
           if (profileError) {
@@ -266,7 +319,7 @@ function AuthPage({ onAuthSuccess }) {
             // Profile might already exist due to trigger, try updating
             await supabase
               .from('profiles')
-              .update({ full_name: fullName, phone: phone, role: 'vendor' })
+              .update({ full_name: fullName, phone: phone, role: role })
               .eq('id', data.user.id);
           }
 
@@ -300,7 +353,7 @@ function AuthPage({ onAuthSuccess }) {
             <Sparkles className="h-8 w-8 text-white" />
           </div>
           <h1 className="text-3xl font-bold text-[#2D2D2D]">Stylist Hub</h1>
-          <p className="text-gray-500 mt-2">Vendor Portal</p>
+          <p className="text-gray-500 mt-2">Beauty at your fingertips</p>
         </div>
 
         <Card className="border-[#F5E6E8] shadow-xl shadow-[#B76E79]/10">
@@ -310,14 +363,55 @@ function AuthPage({ onAuthSuccess }) {
             </CardTitle>
             <CardDescription className="text-center">
               {isSignUp
-                ? 'Register as a vendor to manage your salon'
-                : 'Sign in to your vendor account'}
+                ? 'Join Stylist Hub today'
+                : 'Sign in to your account'}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleAuth} className="space-y-4">
               {isSignUp && (
                 <>
+                  {/* Role Selection */}
+                  <div className="space-y-3">
+                    <Label>I am a...</Label>
+                    <RadioGroup
+                      value={role}
+                      onValueChange={setRole}
+                      className="grid grid-cols-2 gap-4"
+                    >
+                      <div>
+                        <RadioGroupItem
+                          value="customer"
+                          id="customer"
+                          className="peer sr-only"
+                        />
+                        <Label
+                          htmlFor="customer"
+                          className="flex flex-col items-center justify-between rounded-xl border-2 border-[#F5E6E8] bg-white p-4 hover:bg-[#F5E6E8]/50 peer-data-[state=checked]:border-[#B76E79] peer-data-[state=checked]:bg-[#F5E6E8] cursor-pointer transition-all"
+                        >
+                          <ShoppingBag className="h-6 w-6 text-[#B76E79] mb-2" />
+                          <span className="text-sm font-medium">Customer</span>
+                          <span className="text-xs text-gray-500">Book services</span>
+                        </Label>
+                      </div>
+                      <div>
+                        <RadioGroupItem
+                          value="vendor"
+                          id="vendor"
+                          className="peer sr-only"
+                        />
+                        <Label
+                          htmlFor="vendor"
+                          className="flex flex-col items-center justify-between rounded-xl border-2 border-[#F5E6E8] bg-white p-4 hover:bg-[#F5E6E8]/50 peer-data-[state=checked]:border-[#B76E79] peer-data-[state=checked]:bg-[#F5E6E8] cursor-pointer transition-all"
+                        >
+                          <Store className="h-6 w-6 text-[#D4AF37] mb-2" />
+                          <span className="text-sm font-medium">Vendor</span>
+                          <span className="text-xs text-gray-500">Manage salon</span>
+                        </Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="fullName">Full Name</Label>
                     <Input
