@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import BookingFlow from '@/components/BookingFlow';
 
-export default function SalonProfilePage({ salon, userId, onBack }) {
+export default function SalonProfilePage({ salon, userId, userEmail, onBack }) {
   const [services, setServices] = useState([]);
   const [staff, setStaff] = useState([]);
   const [availability, setAvailability] = useState([]);
