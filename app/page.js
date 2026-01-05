@@ -432,42 +432,34 @@ function AuthPage({ onAuthSuccess }) {
                   {/* Role Selection */}
                   <div className="space-y-3">
                     <Label>I am a...</Label>
-                    <RadioGroup
-                      value={role}
-                      onValueChange={setRole}
-                      className="grid grid-cols-2 gap-4"
-                    >
-                      <div>
-                        <RadioGroupItem
-                          value="customer"
-                          id="customer"
-                          className="peer sr-only"
-                        />
-                        <Label
-                          htmlFor="customer"
-                          className="flex flex-col items-center justify-between rounded-xl border-2 border-[#F5E6E8] bg-white p-4 hover:bg-[#F5E6E8]/50 peer-data-[state=checked]:border-[#B76E79] peer-data-[state=checked]:bg-[#F5E6E8] cursor-pointer transition-all"
-                        >
-                          <ShoppingBag className="h-6 w-6 text-[#B76E79] mb-2" />
-                          <span className="text-sm font-medium">Customer</span>
-                          <span className="text-xs text-gray-500">Book services</span>
-                        </Label>
-                      </div>
-                      <div>
-                        <RadioGroupItem
-                          value="vendor"
-                          id="vendor"
-                          className="peer sr-only"
-                        />
-                        <Label
-                          htmlFor="vendor"
-                          className="flex flex-col items-center justify-between rounded-xl border-2 border-[#F5E6E8] bg-white p-4 hover:bg-[#F5E6E8]/50 peer-data-[state=checked]:border-[#B76E79] peer-data-[state=checked]:bg-[#F5E6E8] cursor-pointer transition-all"
-                        >
-                          <Store className="h-6 w-6 text-[#D4AF37] mb-2" />
-                          <span className="text-sm font-medium">Vendor</span>
-                          <span className="text-xs text-gray-500">Manage salon</span>
-                        </Label>
-                      </div>
-                    </RadioGroup>
+                    <div className="grid grid-cols-2 gap-4">
+                      <button
+                        type="button"
+                        onClick={() => setRole('customer')}
+                        className={`flex flex-col items-center justify-between rounded-xl border-2 p-4 cursor-pointer transition-all ${
+                          role === 'customer'
+                            ? 'border-[#B76E79] bg-[#F5E6E8]'
+                            : 'border-[#F5E6E8] bg-white hover:bg-[#F5E6E8]/50'
+                        }`}
+                      >
+                        <ShoppingBag className="h-6 w-6 text-[#B76E79] mb-2" />
+                        <span className="text-sm font-medium">Customer</span>
+                        <span className="text-xs text-gray-500">Book services</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRole('vendor')}
+                        className={`flex flex-col items-center justify-between rounded-xl border-2 p-4 cursor-pointer transition-all ${
+                          role === 'vendor'
+                            ? 'border-[#B76E79] bg-[#F5E6E8]'
+                            : 'border-[#F5E6E8] bg-white hover:bg-[#F5E6E8]/50'
+                        }`}
+                      >
+                        <Store className="h-6 w-6 text-[#D4AF37] mb-2" />
+                        <span className="text-sm font-medium">Vendor</span>
+                        <span className="text-xs text-gray-500">Manage salon</span>
+                      </button>
+                    </div>
                   </div>
 
                   <div className="space-y-2">
