@@ -8,7 +8,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { toast } from 'sonner';
 import { Sparkles, Store, Settings, LogOut, User, Users, Calendar, Scissors, ShoppingBag, CheckCircle } from 'lucide-react';
 import SalonSetupWizard from '@/components/SalonSetupWizard';
