@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { toast } from 'sonner';
-import { Sparkles, Store, Settings, LogOut, User, Users, Calendar, Scissors, ShoppingBag } from 'lucide-react';
+import { Sparkles, Store, Settings, LogOut, User, Users, Calendar, Scissors, ShoppingBag, CheckCircle } from 'lucide-react';
 import SalonSetupWizard from '@/components/SalonSetupWizard';
 import ServiceManager from '@/components/ServiceManager';
 import Dashboard from '@/components/Dashboard';
@@ -28,11 +29,51 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [customerView, setCustomerView] = useState('home'); // 'home', 'salon', 'bookings'
   const [selectedSalon, setSelectedSalon] = useState(null);
+  const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const searchParams = useSearchParams();
   const supabase = createClient();
 
   useEffect(() => {
     checkUser();
+    handlePaymentCallback();
   }, []);
+
+  const handlePaymentCallback = async () => {
+    const bookingSuccess = searchParams.get('booking_success');
+    const bookingCancelled = searchParams.get('booking_cancelled');
+    const sessionId = searchParams.get('session_id');
+    const bookingId = searchParams.get('booking_id');
+
+    if (bookingSuccess && sessionId && bookingId) {
+      // Verify the payment with our backend
+      try {
+        const response = await fetch('/api/stripe/verify-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId, bookingId }),
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          setPaymentSuccess(true);
+          toast.success('Payment successful! Your booking is confirmed.');
+          // Clear URL params
+          window.history.replaceState({}, '', '/');
+          // Show bookings page
+          setCustomerView('bookings');
+        }
+      } catch (error) {
+        console.error('Error verifying payment:', error);
+      }
+    }
+
+    if (bookingCancelled) {
+      toast.error('Payment was cancelled. Your booking was not confirmed.');
+      // Clear URL params
+      window.history.replaceState({}, '', '/');
+    }
+  };
 
   const checkUser = async () => {
     try {
