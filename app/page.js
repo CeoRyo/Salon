@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,23 @@ import CustomerHomePage from '@/components/CustomerHomePage';
 import SalonProfilePage from '@/components/SalonProfilePage';
 import CustomerBookings from '@/components/CustomerBookings';
 
+// Wrap the main content to use Suspense for useSearchParams
 export default function Home() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F5E6E8] to-white">
+        <div className="animate-pulse flex flex-col items-center gap-4">
+          <Sparkles className="h-12 w-12 text-[#B76E79]" />
+          <p className="text-[#2D2D2D] text-lg">Loading...</p>
+        </div>
+      </div>
+    }>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+function HomeContent() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [salon, setSalon] = useState(null);
