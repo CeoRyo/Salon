@@ -109,6 +109,7 @@ export default function SalonProfilePage({ salon, userId, userEmail, onBack }) {
         staff={staff}
         availability={availability}
         userId={userId}
+        userEmail={userEmail}
         onBack={() => setShowBooking(false)}
         onComplete={() => {
           setShowBooking(false);
