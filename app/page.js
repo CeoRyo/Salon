@@ -181,6 +181,7 @@ export default function Home() {
         <SalonProfilePage
           salon={selectedSalon}
           userId={user.id}
+          userEmail={user.email}
           onBack={() => handleSelectSalon('home')}
         />
       );
